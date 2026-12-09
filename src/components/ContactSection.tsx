@@ -25,21 +25,36 @@ interface SubmitStatus {
   message: string;
 }
 
+async function postContactForm(values: ContactFormValues) {
+  const response = await fetch("/api/contact", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...values,
+      formLoadedAt: values.formLoadedAt || Date.now(),
+    }),
+  });
+
+  const data = (await response.json()) as {
+    success?: boolean;
+    message?: string;
+    error?: string;
+  };
+
+  return { ok: response.ok, data, submittedAt: Date.now() };
+}
+
 export function ContactSection() {
-  const [loadedAt, setLoadedAt] = useState<number>(0);
   const [status, setStatus] = useState<SubmitStatus>({
     type: "idle",
     message: "",
   });
 
-  useEffect(() => {
-    setLoadedAt(Date.now());
-  }, []);
-
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<ContactFormValues>({
     resolver: zodResolver(contactSchema),
@@ -49,29 +64,21 @@ export function ContactSection() {
       subject: "",
       message: "",
       website: "",
+      formLoadedAt: 0,
     },
   });
+
+  useEffect(() => {
+    setValue("formLoadedAt", Date.now());
+  }, [setValue]);
 
   const onSubmit = async (values: ContactFormValues) => {
     setStatus({ type: "idle", message: "" });
 
     try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...values,
-          formLoadedAt: loadedAt || Date.now(),
-        }),
-      });
+      const { ok, data, submittedAt } = await postContactForm(values);
 
-      const data = (await response.json()) as {
-        success?: boolean;
-        message?: string;
-        error?: string;
-      };
-
-      if (!response.ok || !data.success) {
+      if (!ok || !data.success) {
         setStatus({
           type: "error",
           message:
@@ -87,7 +94,7 @@ export function ContactSection() {
           "Thank you! Your message has been received and will be answered soon.",
       });
       reset();
-      setLoadedAt(Date.now());
+      setValue("formLoadedAt", submittedAt);
     } catch {
       setStatus({
         type: "error",
