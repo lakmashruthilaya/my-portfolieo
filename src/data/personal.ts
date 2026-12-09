@@ -64,8 +64,8 @@ export const personalInfo: PersonalInfo = {
   profileImage: "/images/profile-avatar.svg",
   resumePdfPath: "/Lakma_Shruthilaya_Resume.pdf",
   // Editable placeholders — replace with your actual profile URLs when available
-  githubUrl: "",
-  githubUsername: "",
+  githubUrl: "https://github.com/lakmashruthilaya",
+  githubUsername: "lakmashruthilaya",
   linkedinUrl: "",
 };
 
